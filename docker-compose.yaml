@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres
+    environment:
+      POSTGRES_DB: freshrss
+      POSTGRES_USER: freshrss
+      POSTGRES_PASSWORD: freshrss
+    networks:
+      - local
+    ports:
+      - "5432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+
+  freshrss:
+    image: freshrss/freshrss:latest
+    container_name: freshrss
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: 10m
+    volumes:
+      # Recommended volume for FreshRSS persistent data such as configuration and SQLite databases
+      - data:/var/www/FreshRSS/data
+    environment:
+      FRESHRSS_INSTALL: |-
+        --api-enabled
+        --base-url ${BASE_URL}
+        --db-base ${DB_BASE}
+        --db-host ${DB_HOST}
+        --db-password ${DB_PASSWORD}
+        --db-type pgsql
+        --db-user ${DB_USER}
+        --default-user admin
+        --language en
+      FRESHRSS_USER: |-
+        --api-password ${ADMIN_API_PASSWORD}
+        --email ${ADMIN_EMAIL}
+        --language en
+        --password ${ADMIN_PASSWORD}
+        --user admin
+    ports:
+      - "7000:8080"
+      - "7080:80"
+    networks:
+      - local
+
+  bitwarden:
+    image: ghcr.io/bitwarden/lite
+    depends_on:
+      - db
+    restart: unless-stopped
+  #   env_file:
+  #     - settings.env
+    ports:
+      - "80:8080"
+    volumes:
+      - bitwarden:/etc/bitwarden
+    environment:
+      BW_DOMAIN: ${BW_DOMAIN}
+      BW_DB_PROVIDER: postgresql
+      # BW_DB_PROVIDER: sqlite
+      # BW_DB_PROVIDER: mariadb
+      BW_DB_SERVER: db
+      BW_DB_DATABASE: bitwarden_vault
+      BW_DB_USERNAME: ${BW_DB_USERNAME}
+      BW_DB_PASSWORD: ${BW_DB_PASSWORD}
+
+networks:
+  local:
+    driver: bridge
+
+volumes:
+  bitwarden:
+  data:  # Share this volume between containers to make backups simple
+  extensions:
