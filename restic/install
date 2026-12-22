@@ -1,0 +1,7 @@
+sudo mkdir -p /etc/restic/
+sudo cp ./restic-ignore.conf /etc/restic/restic-ignore.conf
+sudo cp ./restic-backup.timer /etc/systemd/system/restic-backup.timer
+sudo cp ./restic-backup.service /etc/systemd/system/restic-backup.service
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now restic-backup.timer
