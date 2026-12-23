@@ -1,76 +1,106 @@
 services:
-  db:
-    image: postgres
-    environment:
-      POSTGRES_DB: freshrss
-      POSTGRES_USER: freshrss
-      POSTGRES_PASSWORD: freshrss
-    networks:
-      - local
+  jellyfin:
+    image: jellyfin/jellyfin
+    container_name: jellyfin
+    # Optional - specify the uid and gid you would like Jellyfin to use instead of root
+    # user: uid:gid
     ports:
-      - "5432:5432"
+      - 8096:8096/tcp
+      - 7359:7359/udp
     volumes:
-      - data:/var/lib/postgresql/data
-
-  freshrss:
-    image: freshrss/freshrss:latest
-    container_name: freshrss
-    restart: unless-stopped
-    logging:
-      options:
-        max-size: 10m
-    volumes:
-      # Recommended volume for FreshRSS persistent data such as configuration and SQLite databases
-      - data:/var/www/FreshRSS/data
-    environment:
-      FRESHRSS_INSTALL: |-
-        --api-enabled
-        --base-url ${BASE_URL}
-        --db-base ${DB_BASE}
-        --db-host ${DB_HOST}
-        --db-password ${DB_PASSWORD}
-        --db-type pgsql
-        --db-user ${DB_USER}
-        --default-user admin
-        --language en
-      FRESHRSS_USER: |-
-        --api-password ${ADMIN_API_PASSWORD}
-        --email ${ADMIN_EMAIL}
-        --language en
-        --password ${ADMIN_PASSWORD}
-        --user admin
+      - /opt/jellyfin/config:/config
+      - /var/cache/jellyfin:/cache
+      - /var/log/jellyfin:/config/log
+      - /Volumes/Media/:/Volumes/Media
+    restart: 'unless-stopped'
+    # Optional - alternative address used for autodiscovery
+    # environment:
+    #   - JELLYFIN_PublishedServerUrl=http://example.com
+    # Optional - may be necessary for docker healthcheck to pass if running in host network mode
+    # extra_hosts:
+    #   - 'host.docker.internal:host-gateway'
+  actualbudget:
+    # image: actualbudget/actual-server:latest
+    image: actualbudget/actual-server:latest-alpine
+    container_name: actualbudget
     ports:
-      - "7000:8080"
-      - "7080:80"
-    networks:
-      - local
-
-  bitwarden:
-    image: ghcr.io/bitwarden/lite
-    depends_on:
-      - db
-    restart: unless-stopped
-  #   env_file:
-  #     - settings.env
-    ports:
-      - "80:8080"
+      - 5006:5006
+    restart: 'unless-stopped'
     volumes:
-      - bitwarden:/etc/bitwarden
-    environment:
-      BW_DOMAIN: ${BW_DOMAIN}
-      BW_DB_PROVIDER: postgresql
-      # BW_DB_PROVIDER: sqlite
-      # BW_DB_PROVIDER: mariadb
-      BW_DB_SERVER: db
-      BW_DB_DATABASE: bitwarden_vault
-      BW_DB_USERNAME: ${BW_DB_USERNAME}
-      BW_DB_PASSWORD: ${BW_DB_PASSWORD}
+      - ~/Workspace/Homeserver/actualbudget:/data
 
-networks:
-  local:
-    driver: bridge
+#   db:
+#     image: postgres
+#     environment:
+#       POSTGRES_DB: freshrss
+#       POSTGRES_USER: freshrss
+#       POSTGRES_PASSWORD: freshrss
+#     networks:
+#       - local
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - data:/var/lib/postgresql/data
 
-volumes:
-  bitwarden:
-  data:  # Share this volume between containers to make backups simple
-  extensions:
+#   freshrss:
+#     image: freshrss/freshrss:latest
+#     container_name: freshrss
+#     restart: unless-stopped
+#     logging:
+#       options:
+#         max-size: 10m
+#     volumes:
+#       # Recommended volume for FreshRSS persistent data such as configuration and SQLite databases
+#       - data:/var/www/FreshRSS/data
+#     environment:
+#       FRESHRSS_INSTALL: |-
+#         --api-enabled
+#         --base-url ${BASE_URL}
+#         --db-base ${DB_BASE}
+#         --db-host ${DB_HOST}
+#         --db-password ${DB_PASSWORD}
+#         --db-type pgsql
+#         --db-user ${DB_USER}
+#         --default-user admin
+#         --language en
+#       FRESHRSS_USER: |-
+#         --api-password ${ADMIN_API_PASSWORD}
+#         --email ${ADMIN_EMAIL}
+#         --language en
+#         --password ${ADMIN_PASSWORD}
+#         --user admin
+#     ports:
+#       - "7000:8080"
+#       - "7080:80"
+#     networks:
+#       - local
+
+#   bitwarden:
+#     image: ghcr.io/bitwarden/lite
+#     depends_on:
+#       - db
+#     restart: unless-stopped
+#   #   env_file:
+#   #     - settings.env
+#     ports:
+#       - "80:8080"
+#     volumes:
+#       - bitwarden:/etc/bitwarden
+#     environment:
+#       BW_DOMAIN: ${BW_DOMAIN}
+#       BW_DB_PROVIDER: postgresql
+#       # BW_DB_PROVIDER: sqlite
+#       # BW_DB_PROVIDER: mariadb
+#       BW_DB_SERVER: db
+#       BW_DB_DATABASE: bitwarden_vault
+#       BW_DB_USERNAME: ${BW_DB_USERNAME}
+#       BW_DB_PASSWORD: ${BW_DB_PASSWORD}
+
+# networks:
+#   local:
+#     driver: bridge
+
+# volumes:
+#   bitwarden:
+#   data:  # Share this volume between containers to make backups simple
+#   extensions:
