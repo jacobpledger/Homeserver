@@ -1,0 +1,22 @@
+# Install packages
+dnf install -y \
+btrfsmaintenance \
+calibre \
+openssh-server \
+restic
+
+# Install Flatpaks
+flatpak install flathub com.bitwarden.desktop
+
+# Configure ssh server
+# !!! WARNING !!! Destructive
+cp -f ./ssh/authorized_keys $HOME/.ssh/
+cp -f ./ssh/sshd.conf /etc/ssh/sshd_config.d/
+
+# Set up btrfs maintenance
+systemctl enable --now btrfs-scrub.timer
+
+# Set up folders in appropriate locations for binding
+mkdir /var/cache/jellyfin
+mkdir /var/log/jellyfin
+mkdir -p /opt/jellyfin/config
