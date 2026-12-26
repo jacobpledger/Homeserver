@@ -29,49 +29,81 @@ services:
     volumes:
       - ~/Workspace/Homeserver/actualbudget:/data
 
-#   db:
-#     image: postgres
-#     environment:
-#       POSTGRES_DB: freshrss
-#       POSTGRES_USER: freshrss
-#       POSTGRES_PASSWORD: freshrss
-#     networks:
-#       - local
-#     ports:
-#       - "5432:5432"
-#     volumes:
-#       - data:/var/lib/postgresql/data
+  miniflux:
+    image: miniflux/miniflux:latest
+    ports:
+      - "6210:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://miniflux:secret@db/miniflux?sslmode=disable
+      - RUN_MIGRATIONS=1
+      - CREATE_ADMIN=1
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=test123
+  db:
+    image: postgres:18
+    environment:
+      - POSTGRES_USER=miniflux
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=miniflux
+    volumes:
+      # You may have to adjust the volume path depending on the version of Postgres
+      # Postgres 18 uses /var/lib/postgresql
+      # Postgres 17 and below uses /var/lib/postgresql/data
+      # See https://hub.docker.com/_/postgres#pgdata
+      - miniflux-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "miniflux"]
+      interval: 10s
+      start_period: 30s
+volumes:
+  miniflux-db:
 
-#   freshrss:
-#     image: freshrss/freshrss:latest
-#     container_name: freshrss
-#     restart: unless-stopped
-#     logging:
-#       options:
-#         max-size: 10m
-#     volumes:
-#       # Recommended volume for FreshRSS persistent data such as configuration and SQLite databases
-#       - data:/var/www/FreshRSS/data
-#     environment:
-#       FRESHRSS_INSTALL: |-
-#         --api-enabled
-#         --base-url ${BASE_URL}
-#         --db-base ${DB_BASE}
-#         --db-host ${DB_HOST}
-#         --db-password ${DB_PASSWORD}
-#         --db-type pgsql
-#         --db-user ${DB_USER}
-#         --default-user admin
-#         --language en
-#       FRESHRSS_USER: |-
-#         --api-password ${ADMIN_API_PASSWORD}
-#         --email ${ADMIN_EMAIL}
-#         --language en
-#         --password ${ADMIN_PASSWORD}
-#         --user admin
-#     ports:
-#       - "7000:8080"
-#       - "7080:80"
+  # db:
+  #   image: postgres
+  #   environment:
+  #     POSTGRES_DB: freshrss
+  #     POSTGRES_USER: freshrss
+  #     POSTGRES_PASSWORD: freshrss
+  #   networks:
+  #     - local
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - data:/var/lib/postgresql/data
+
+  # freshrss:
+  #   image: freshrss/freshrss:latest
+  #   container_name: freshrss
+  #   restart: unless-stopped
+  #   logging:
+  #     options:
+  #       max-size: 10m
+  #   volumes:
+  #     # Recommended volume for FreshRSS persistent data such as configuration and SQLite databases
+  #     - data:/var/www/FreshRSS/data
+  #   environment:
+  #     FRESHRSS_INSTALL: |-
+  #       --api-enabled
+  #       --base-url ${BASE_URL}
+  #       --db-base ${DB_BASE}
+  #       --db-host ${DB_HOST}
+  #       --db-password ${DB_PASSWORD}
+  #       --db-type pgsql
+  #       --db-user ${DB_USER}
+  #       --default-user admin
+  #       --language en
+  #     FRESHRSS_USER: |-
+  #       --api-password ${ADMIN_API_PASSWORD}
+  #       --email ${ADMIN_EMAIL}
+  #       --language en
+  #       --password ${ADMIN_PASSWORD}
+  #       --user admin
+  #   ports:
+  #     - "7000:8080"
+  #     - "7080:80"
 #     networks:
 #       - local
 
