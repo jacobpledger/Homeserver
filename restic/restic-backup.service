@@ -5,6 +5,6 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-EnvironmentFile=/etc/restic-bws.env
+EnvironmentFile=/etc/restic/restic-backup.env
 ExecStart=/usr/local/bin/bws run -- /usr/bin/restic backup /Volumes/Media/ --tag systemd --exclude-file /etc/restic/restic-ignore.conf
 ExecStartPost=/usr/local/bin/bws run -- /usr/bin/restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
